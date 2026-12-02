@@ -5,14 +5,19 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Download, Calendar, Loader2, Search } from "lucide-react";
+import { Download, Calendar, Loader2, Pencil, Search } from "lucide-react";
 import {
   formatBalanceCell,
   useLeaveBalanceReport,
   usedShare,
   type LeaveBalanceCell,
+  type LeaveBalanceRecord,
 } from "@/hooks/useLeaveBalanceReport";
 import { useCompanyBranding } from "@/hooks/useCompanyBranding";
+import { usePermissions } from "@/hooks/usePermissions";
+import { ExcelExportButton } from "./ExcelExportButton";
+import type { SheetSpec } from "@/lib/xlsx";
+import { CarryForwardDialog, type CarryForwardTarget } from "./CarryForwardDialog";
 import { drawPdfHeader, drawPdfFooter, fetchImageAsDataUrl, PDF_TABLE_HEAD_STYLE, PDF_COLORS } from "@/lib/pdfTheme";
 import { cn } from "@/lib/utils";
 import jsPDF from "jspdf";
@@ -32,7 +37,7 @@ function barClass(share: number): string {
   return "bg-primary";
 }
 
-function BalanceCell({ cell }: { cell: LeaveBalanceCell }) {
+function BalanceCell({ cell, onAdjust }: { cell: LeaveBalanceCell; onAdjust?: () => void }) {
   if (!cell.eligible) {
     return (
       <span className="text-muted-foreground" title="Not eligible">
@@ -64,6 +69,24 @@ function BalanceCell({ cell }: { cell: LeaveBalanceCell }) {
       {cell.pending > 0 && (
         <p className="text-xs text-amber-700 dark:text-amber-400">+{cell.pending} pending</p>
       )}
+      {(cell.carried > 0 || onAdjust) && (
+        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+          <span>{cell.carried > 0 ? `incl. ${cell.carried} carried` : "None carried"}</span>
+          {onAdjust && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 shrink-0"
+              onClick={onAdjust}
+              aria-label="Adjust days carried forward"
+              title="Adjust carry forward"
+            >
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -77,6 +100,9 @@ export function LeaveBalanceReport() {
 
   const { data: report, isLoading } = useLeaveBalanceReport(parseInt(selectedYear));
   const { data: branding } = useCompanyBranding();
+  const { can } = usePermissions();
+  const canAdjust = can("leaves", "manage");
+  const [adjusting, setAdjusting] = useState<CarryForwardTarget | null>(null);
 
   const departments = useMemo(
     () => [...new Set((report?.records ?? []).map((r) => r.department))].sort(),
@@ -103,6 +129,22 @@ export function LeaveBalanceReport() {
     );
   }, [report, department, search, sort]);
 
+  // HR adjusts days carried into the year, for types that carry forward
+  const adjustFor = (record: LeaveBalanceRecord, cell: LeaveBalanceCell) => {
+    const type = report?.leaveTypes.find((lt) => lt.id === cell.leaveTypeId);
+    if (!canAdjust || !report || !type || !cell.eligible || (type.carryForwardMax <= 0 && cell.carried <= 0)) return undefined;
+    return () =>
+      setAdjusting({
+        employeeId: record.employeeId,
+        employeeName: record.employeeName,
+        leaveTypeId: type.id,
+        leaveTypeName: type.name,
+        year: report.year,
+        days: cell.carried,
+        max: type.carryForwardMax,
+      });
+  };
+
   // Summary of what's shown
   const summary = useMemo(() => {
     let used = 0;
@@ -120,6 +162,86 @@ export function LeaveBalanceReport() {
     }
     return { used, pending, runningLow };
   }, [rows]);
+
+  const excelSheets = (): SheetSpec[] => {
+    if (!report) return [];
+    const types = report.leaveTypes;
+    const filtersNote = [
+      department !== "all" ? `Department: ${department}` : "",
+      search.trim() ? `Search: ${search.trim()}` : "",
+    ].filter(Boolean).join(" · ");
+    const byType = types.map((lt) => {
+      const cells = rows.map((r) => r.balances.find((b) => b.leaveTypeId === lt.id)).filter((c): c is LeaveBalanceCell => !!c && c.eligible);
+      const capped = lt.daysPerYear > 0 || cells.some((c) => c.carried > 0);
+      return [
+        lt.name,
+        cells.length,
+        capped ? cells.reduce((s, c) => s + c.total, 0) : null,
+        cells.reduce((s, c) => s + c.used, 0),
+        cells.reduce((s, c) => s + c.pending, 0),
+        capped ? cells.reduce((s, c) => s + Math.max(c.remaining, 0), 0) : null,
+      ];
+    });
+    return [
+      {
+        name: `By leave type ${report.year}`,
+        title: `Leave balances by leave type, ${report.year}`,
+        note: filtersNote || `${rows.length} employees`,
+        columns: [
+          { header: "Leave type" },
+          { header: "Employees", format: "int" },
+          { header: "Days allowed", format: "decimal" },
+          { header: "Used", format: "decimal" },
+          { header: "Pending", format: "decimal" },
+          { header: "Left", format: "decimal" },
+        ],
+        rows: byType,
+        chart: {
+          type: "stacked-column",
+          title: `Leave used and left, ${report.year}`,
+          categoryColumn: 0,
+          seriesColumns: [3, 4, 5],
+          colors: ["0369A1", "F59E0B", "CBD5E1"],
+        },
+      },
+      {
+        name: `Balances ${report.year}`,
+        title: `Leave balance per person, ${report.year}`,
+        note: "Days allowed include days carried forward from last year.",
+        columns: [
+          { header: "Employee" },
+          { header: "Employee ID" },
+          { header: "Department" },
+          { header: "Leave type" },
+          { header: "Allowance", format: "decimal" },
+          { header: "Carried forward", format: "decimal" },
+          { header: "Days allowed", format: "decimal" },
+          { header: "Used", format: "decimal" },
+          { header: "Pending", format: "decimal" },
+          { header: "Left", format: "decimal" },
+        ],
+        rows: rows.flatMap((r) =>
+          r.balances
+            .filter((b) => b.eligible)
+            .map((b) => {
+              const capped = b.total > 0;
+              return [
+                r.employeeName,
+                r.employeeCode,
+                r.department,
+                types.find((lt) => lt.id === b.leaveTypeId)?.name ?? "",
+                capped ? b.allowance : null,
+                b.carried || null,
+                capped ? b.total : null,
+                b.used,
+                b.pending,
+                capped ? b.remaining : null,
+              ];
+            }),
+        ),
+      },
+    ];
+  };
 
   const exportToPDF = async () => {
     if (!report || rows.length === 0) return;
@@ -161,7 +283,11 @@ export function LeaveBalanceReport() {
         r.department,
         ...r.balances.map((b) => {
           const text = formatBalanceCell(b);
-          const extras = [b.eligible && b.total > 0 ? `${b.remaining} left` : "", b.pending > 0 ? `+${b.pending} pending` : ""]
+          const extras = [
+            b.eligible && b.total > 0 ? `${b.remaining} left` : "",
+            b.pending > 0 ? `+${b.pending} pending` : "",
+            b.carried > 0 ? `incl. ${b.carried} carried` : "",
+          ]
             .filter(Boolean)
             .join(", ");
           return extras ? `${text}\n${extras}` : text;
@@ -222,6 +348,12 @@ export function LeaveBalanceReport() {
               {isExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
               Export PDF
             </Button>
+            <ExcelExportButton
+              fileName={`peoplo-leave-balances-${selectedYear}`}
+              build={excelSheets}
+              disabled={rows.length === 0}
+              className="flex-1 sm:flex-none"
+            />
           </div>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -293,6 +425,7 @@ export function LeaveBalanceReport() {
                             <span className="block text-foreground">{lt.name}</span>
                             <span className="block text-xs font-normal">
                               {lt.daysPerYear > 0 ? `${lt.daysPerYear} days/yr` : "No fixed limit"}
+                              {lt.carryForwardMax > 0 && ` · carries ${lt.carryForwardMax}`}
                             </span>
                           </TableHead>
                         ))}
@@ -309,7 +442,7 @@ export function LeaveBalanceReport() {
                           </TableCell>
                           {record.balances.map((cell) => (
                             <TableCell key={cell.leaveTypeId} className="border-l align-top">
-                              <BalanceCell cell={cell} />
+                              <BalanceCell cell={cell} onAdjust={adjustFor(record, cell)} />
                             </TableCell>
                           ))}
                         </TableRow>
@@ -334,7 +467,7 @@ export function LeaveBalanceReport() {
                                 {report.leaveTypes.find((lt) => lt.id === cell.leaveTypeId)?.name}
                               </dt>
                               <dd>
-                                <BalanceCell cell={cell} />
+                                <BalanceCell cell={cell} onAdjust={adjustFor(record, cell)} />
                               </dd>
                             </div>
                           ))}
@@ -344,8 +477,9 @@ export function LeaveBalanceReport() {
                 </ul>
 
                 <p className="text-xs text-muted-foreground">
-                  Each cell shows days used out of the yearly allowance (approved leave starting in {report.year}). The bar
-                  turns amber past 60% and red past 90%. — means the person isn't eligible for that leave type.
+                  Each cell shows days used out of the yearly allowance plus any days carried forward from {report.year - 1}{" "}
+                  (approved leave starting in {report.year}). The bar turns amber past 60% and red past 90%. — means the
+                  person isn't eligible for that leave type.
                 </p>
               </>
             )}
@@ -358,6 +492,7 @@ export function LeaveBalanceReport() {
           </div>
         )}
       </CardContent>
+      <CarryForwardDialog target={adjusting} onClose={() => setAdjusting(null)} />
     </Card>
   );
 }

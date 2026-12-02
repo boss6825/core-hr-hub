@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { buildLeaveBalanceRecords, formatBalanceCell, usedShare } from "./leaveBalances";
+import {
+  buildLeaveBalanceRecords,
+  countLeaveDays,
+  formatBalanceCell,
+  leaveLimitProblem,
+  yearlyCapLeft,
+  paidLeaveLeft,
+  toEmployeeLeaveBalance,
+  usedShare,
+} from "./leaveBalances";
 
 const leaveTypes = [
   { id: "annual", days_per_year: 12 },
@@ -45,5 +54,90 @@ describe("leave balance report", () => {
     expect(ravi.balances[0].eligible).toBe(true);
     expect(ravi.balances[1].eligible).toBe(false);
     expect(formatBalanceCell(ravi.balances[1])).toBe("—");
+  });
+});
+
+describe("carried forward days", () => {
+  it("adds them to the allowance", () => {
+    const [asha] = buildLeaveBalanceRecords({
+      leaveTypes,
+      employees,
+      requests,
+      eligibility: [],
+      carryForwards: [{ employee_id: "e1", leave_type_id: "annual", days: 5 }],
+    });
+    expect(asha.balances[0]).toMatchObject({ allowance: 12, carried: 5, total: 17, remaining: 12.5 });
+    expect(formatBalanceCell(asha.balances[0])).toBe("4.5 / 17");
+  });
+});
+
+describe("one employee's balance", () => {
+  const row = { leave_type_id: "annual", leave_type_name: "Annual", is_paid: true, allowance: 12, carried: 5, used: 4, pending: 2 };
+
+  it("counts pending requests as taken", () => {
+    expect(toEmployeeLeaveBalance(row)).toMatchObject({ total: 17, available: 11, unlimited: false });
+  });
+
+  it("never goes below zero", () => {
+    expect(toEmployeeLeaveBalance({ ...row, used: 20 }).available).toBe(0);
+  });
+
+  it("treats unpaid leave with no allowance as unlimited", () => {
+    const unpaid = toEmployeeLeaveBalance({ ...row, leave_type_id: "u", is_paid: false, allowance: 0, carried: 0 });
+    expect(unpaid.unlimited).toBe(true);
+  });
+
+  it("lists paid leave still available, most first", () => {
+    const list = paidLeaveLeft([
+      toEmployeeLeaveBalance({ ...row, leave_type_id: "sick", leave_type_name: "Sick", allowance: 10, carried: 0, used: 0, pending: 0 }),
+      toEmployeeLeaveBalance(row),
+      toEmployeeLeaveBalance({ ...row, leave_type_id: "casual", leave_type_name: "Casual", allowance: 5, carried: 0, used: 5, pending: 0 }),
+      toEmployeeLeaveBalance({ ...row, leave_type_id: "u", leave_type_name: "Unpaid", is_paid: false, allowance: 0, carried: 0 }),
+    ]);
+    expect(list.map((b) => b.name)).toEqual(["Annual", "Sick"]);
+  });
+});
+
+describe("counting leave days", () => {
+  const d = (s: string) => new Date(`${s}T00:00:00`);
+
+  it("skips weekends and holidays, including multi-day ones", () => {
+    // Mon 21 Dec 2026 to Sun 3 Jan 2027: 10 weekdays, minus Christmas and a 2-day closure
+    expect(
+      countLeaveDays(d("2026-12-21"), d("2027-01-03"), [
+        { event_date: "2026-12-25" },
+        { event_date: "2026-12-31", end_date: "2027-01-01" },
+      ]),
+    ).toBe(7);
+  });
+
+  it("is 0 when the range is backwards", () => {
+    expect(countLeaveDays(d("2026-12-22"), d("2026-12-21"), [])).toBe(0);
+  });
+});
+
+describe("leave type limits", () => {
+  const annual = { name: "Annual Leave", max_days_per_request: 10, max_days_per_year: null };
+  const unpaid = { name: "Unpaid Leave", max_days_per_request: null, max_days_per_year: 15 };
+  const unpaidBalance = toEmployeeLeaveBalance({
+    leave_type_id: "u", leave_type_name: "Unpaid Leave", is_paid: false,
+    allowance: 0, carried: 0, used: 8, pending: 2,
+  });
+
+  it("refuses a request longer than the per-request limit", () => {
+    expect(leaveLimitProblem(annual, 10)).toBeNull();
+    expect(leaveLimitProblem(annual, 11)).toMatch(/at most 10 days in one request \(this is 11\)/);
+  });
+
+  it("counts approved and pending days against the yearly cap", () => {
+    expect(yearlyCapLeft(unpaid, unpaidBalance)).toBe(5);
+    expect(yearlyCapLeft(unpaid)).toBe(15);
+    expect(yearlyCapLeft(annual, unpaidBalance)).toBeNull();
+    expect(leaveLimitProblem(unpaid, 5, unpaidBalance)).toBeNull();
+    expect(leaveLimitProblem(unpaid, 6, unpaidBalance)).toMatch(/limited to 15 days a year\. You have 5 left \(requests waiting/);
+  });
+
+  it("has nothing to say before dates are picked", () => {
+    expect(leaveLimitProblem(annual, 0)).toBeNull();
   });
 });

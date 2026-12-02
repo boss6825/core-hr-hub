@@ -9,6 +9,8 @@ export interface LeaveType {
   description: string | null;
   days_per_year: number;
   is_paid: boolean | null;
+  max_days_per_request: number | null;
+  max_days_per_year: number | null;
 }
 
 export function useLeaveTypes() {
@@ -45,7 +47,8 @@ export function useSubmitLeaveRequest() {
       endDate: Date;
       reason: string;
     }) => {
-      // Fetch company holidays for the date range
+      // Fetch company holidays for the date range (the database recounts the
+      // days on insert; this is only the starting value)
       const year = startDate.getFullYear();
       const { data: holidays } = await supabase
         .from("company_events")
@@ -93,7 +96,7 @@ export function useSubmitLeaveRequest() {
           leave_type: leaveTypeName,
           start_date: startDateStr,
           end_date: endDateStr,
-          days_count: daysCount,
+          days_count: data.days_count,
           reason: reason.trim() || undefined,
         }
       }).catch(err => {

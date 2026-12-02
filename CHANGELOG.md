@@ -6,6 +6,42 @@ When you update a self-hosted copy, read the **Upgrade notes** of every version 
 
 ## [Unreleased]
 
+### Tax documents (Form 16) from Payroll
+
+- **Payroll → Tax documents**: people who manage payroll can now upload Form 16 and other tax documents (12BB, 26AS, investment proofs, tax statements), even without access to employee records. Pick the financial year (April to March, defaulting to the one that just ended) and the document type, and see who has one and who doesn't, including people who have left.
+- **Bulk upload**: select many files at once; each is matched to an employee by the employee ID in its file name (e.g. `Form16_RM-012.pdf`). Review and correct the matches before uploading.
+- **History**: uploading a new file for the same person, type and year replaces it but keeps the old one under "Earlier versions". Removing a wrong upload brings back the previous file.
+- **Employees** see their tax documents grouped by financial year in Profile → Documents and get a notification when one is added or updated.
+- Payroll access covers tax documents only; other employee documents still need employee or onboarding access.
+
+### Upgrade notes (tax documents)
+
+- Apply `20261202100000_tax_documents.sql`. Existing tax documents keep working and show under "Other" until re-uploaded with a year.
+
+### Excel exports with charts
+
+- **Reports overview**: each chart (headcount, employee growth, departments, leave, payroll) has an **Excel** button, and **Download {year} (Excel)** puts all of them in one workbook. For each chart there's a chart sheet (the numbers the chart plots, with an editable Excel chart) and a data sheet with the records behind it: who joined or left, everyone employed in the year, active employees by department, every approved leave. Payroll is exported as department totals per month only, never individual salaries.
+- **Every report tab** (attendance, payroll summary, leave balances, asset inventory, employee report) now has **Export Excel** next to Export PDF, with the same tables, real numbers and dates you can sort and filter, and charts where there's a summary (payroll by department, leave used and left, assets by status and category). The payroll summary Excel has department totals only; the PDF still lists each employee.
+- **Departments**: the employee count now leaves out people who have left, and the page no longer shows blank counts until you refresh.
+
+### Leave: carry forward, changes after approval, and the calendar for everyone
+
+- **Carry forward**: each leave type has a "Carry forward up to" setting (Annual Leave: 5 days). On 1 January, unused days up to that limit roll into the new year and last the whole year. Balances show "includes 5 carried from 2026". HR can adjust anyone's carried days, with a reason, from the leave balance report.
+- **Withdraw a pending request**: employees can withdraw their own request before it's decided, from Leaves or their profile. Their manager is told.
+- **Cancel or change approved leave**: the person's manager or HR can cancel an approved leave (past ones too) or change its dates, with a reason the employee sees. The days go back to the balance or are counted again, and the employee is notified in the app and by email. Nobody can do this on their own leave.
+- **Balances are enforced**: requests waiting for approval now count against the balance, and the database counts the days (weekends and holidays excluded, multi-day holidays included) and refuses paid leave beyond what's left. Balances follow the year the leave starts in, so leave requested for January uses next year's allowance.
+- **Unpaid leave warning**: choosing Unpaid Leave while paid leave is left shows what's still available, with a one-tap switch.
+- **Leave limits**: each leave type can have "Most days in one request" and "Most days a year" (Settings → Leave types). Annual Leave starts at 10 days per request and Unpaid Leave at 15 days a year (approved and pending). The request form shows what's left and explains a refusal. The database enforces both limits, and so does changing the dates of approved leave. People with leave management access can still record leave beyond them.
+- **Dashboard for everyone**: Who's out today, Upcoming celebrations and the Team calendar now show the whole company to every employee (birthdays show the day, never the year). The team calendar moved under Recent activity.
+- **Status today**: shows the leave type, holiday or company event name (e.g. "Team offsite"), and uses your local date instead of UTC, so it no longer shows yesterday's status before 5:30 am IST.
+- **Weekly calendar email**: goes out on Monday at 09:00 IST and covers the following week (Monday to Sunday) instead of the current one. It now lists who's on leave and birthdays and work anniversaries as well as holidays and events.
+
+### Upgrade notes (leave)
+
+- Apply `20261201100000_leave_carry_forward_and_changes.sql`. The first carry forward is into the year after you apply it, so earlier years aren't carried.
+- Deploy the `leave-status-notification` and `event-notification` functions.
+- Scheduled jobs ([Part 6](docs/self-hosting.md#part-6-scheduled-jobs)): move `weekly-event-notifications` to `30 3 * * 1`, and add the daily `leave-carry-forward` job.
+
 ### Security and dependencies
 
 - Updated the app's libraries (Radix UI, Supabase client, React Query, React Router, jsPDF and others) and their sub-dependencies. This fixes a critical jsPDF issue in PDF generation and known issues in DOMPurify, PostCSS and React Router.
