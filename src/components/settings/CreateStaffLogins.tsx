@@ -64,7 +64,7 @@ export function CreateStaffLogins() {
     },
   });
 
-  const setPassword = useMutation({
+  const updatePassword = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.rpc("set_staff_password", {
         _email: resetEmail.trim().toLowerCase(),
@@ -181,7 +181,7 @@ export function CreateStaffLogins() {
             className="grid gap-3 sm:grid-cols-2"
             onSubmit={(event) => {
               event.preventDefault();
-              setPassword.mutate();
+              updatePassword.mutate();
             }}
           >
             <div className="space-y-2">
@@ -207,8 +207,8 @@ export function CreateStaffLogins() {
               />
             </div>
             <div>
-              <Button type="submit" variant="outline" disabled={setPassword.isPending}>
-                {setPassword.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <Button type="submit" variant="outline" disabled={updatePassword.isPending}>
+                {updatePassword.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Update password
               </Button>
             </div>
