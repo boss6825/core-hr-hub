@@ -10,7 +10,6 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import ScrollToTop from "@/components/layout/ScrollToTop";
-import Landing from "./pages/Landing";
 import Features from "./pages/Features";
 import HowItWorks from "./pages/HowItWorks";
 import Pricing from "./pages/Pricing";
@@ -68,7 +67,7 @@ const App = () => (
             <Suspense fallback={<PageFallback />}>
               <Routes>
                 {/* Public marketing pages */}
-                <Route path="/" element={<Landing />} />
+                <Route path="/" element={<Navigate to="/auth" replace />} />
                 <Route path="/features" element={<Features />} />
                 <Route path="/how-it-works" element={<HowItWorks />} />
                 <Route path="/pricing" element={<Pricing />} />

@@ -33,6 +33,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/usePermissions";
 import { canAccessSettings } from "@/lib/permissions";
 import { UserRolesManager } from "@/components/settings/UserRolesManager";
+import { CreateStaffLogins } from "@/components/settings/CreateStaffLogins";
 import { RolePermissionsMatrix } from "@/components/settings/RolePermissionsMatrix";
 import { EmployeeCodeSettings } from "@/components/settings/EmployeeCodeSettings";
 import DomainWhitelistSettings from "@/components/settings/DomainWhitelistSettings";
@@ -704,6 +705,7 @@ const Settings = () => {
           {/* Users & access - admin only (RLS also restricts roles/permissions to admins) */}
           {tabAllowed["user-roles"] && (
             <TabsContent value="user-roles" className="mt-6 space-y-6">
+              <CreateStaffLogins />
               <UserRolesManager />
               <RolePermissionsMatrix />
             </TabsContent>

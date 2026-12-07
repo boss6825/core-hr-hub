@@ -17,16 +17,15 @@ export function NonEmployeeDashboard() {
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
             <UserRound className="h-8 w-8 text-primary" aria-hidden="true" />
           </div>
-          <h1 className="text-2xl font-semibold leading-tight tracking-tight">Welcome to Peoplo</h1>
+          <h1 className="text-2xl font-semibold leading-tight tracking-tight">Account not linked</h1>
           <CardDescription className="pt-1">
-            Your account isn't linked to an employee profile yet, so there's nothing to show here.
+            This login is not linked to an employee record yet.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 text-center text-sm text-muted-foreground">
           <p>
-            Ask your HR team to add you in Peoplo using{" "}
-            <span className="break-words font-medium text-foreground">{user?.email}</span>. As soon as they do, your
-            dashboard, leave, attendance and payslips appear here. You don't need to do anything else.
+            Ask an admin to finish setup for{" "}
+            <span className="break-words font-medium text-foreground">{user?.email}</span>.
           </p>
         </CardContent>
       </Card>

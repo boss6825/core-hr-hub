@@ -712,6 +712,27 @@ export type Database = {
           },
         ]
       }
+      staff_usernames: {
+        Row: {
+          created_at: string
+          email: string
+          user_id: string
+          username: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          user_id: string
+          username: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          user_id?: string
+          username?: string
+        }
+        Relationships: []
+      }
       employee_family_members: {
         Row: {
           created_at: string
@@ -2268,6 +2289,24 @@ export type Database = {
           _module: Database["public"]["Enums"]["app_module"]
         }
         Returns: boolean
+      }
+      create_staff_account: {
+        Args: {
+          _email: string
+          _full_name: string
+          _password: string
+          _role?: Database["public"]["Enums"]["app_role"]
+          _username: string
+        }
+        Returns: string
+      }
+      email_for_username: {
+        Args: { _username: string }
+        Returns: string
+      }
+      set_staff_password: {
+        Args: { _email: string; _password: string }
+        Returns: undefined
       }
       complete_employee_exit: { Args: { _exit_id: string }; Returns: undefined }
       get_my_employee_id: { Args: never; Returns: string }

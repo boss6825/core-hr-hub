@@ -1,22 +1,19 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Eye, EyeOff, ArrowLeft, ArrowRight, Code2, Lock, Mail, ShieldCheck } from "lucide-react";
+import { Loader2, Eye, EyeOff, ArrowLeft, ArrowRight } from "lucide-react";
 import { z } from "zod";
-import hrHubLogo from "@/assets/hr-hub-logo.svg";
 import { supabase } from "@/integrations/supabase/client";
-import { Backdrop } from "@/components/landing/Backdrop";
-import { HeroScene } from "@/components/landing/HeroScene";
-import { DEMO_URL } from "@/components/layout/publicSite";
-import { REPO_URL } from "@/lib/site";
+
+const QUICHUB_EMAIL = /^[^@\s]+@quichub\.com$/i;
 
 const loginSchema = z.object({
-  email: z.string().trim().email("Please enter a valid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  identifier: z.string().trim().min(1, "Enter your username or email"),
+  password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
 const Auth = () => {
@@ -42,20 +39,48 @@ const Auth = () => {
     e.preventDefault();
     setErrors({});
 
-    const result = loginSchema.safeParse({ email: loginEmail, password: loginPassword });
+    const result = loginSchema.safeParse({ identifier: loginEmail, password: loginPassword });
     if (!result.success) {
       const fieldErrors: Record<string, string> = {};
       result.error.errors.forEach((err) => {
-        if (err.path[0]) {
-          fieldErrors[`login_${err.path[0]}`] = err.message;
+        const field = err.path[0] === "identifier" ? "email" : err.path[0];
+        if (field) {
+          fieldErrors[`login_${field}`] = err.message;
         }
       });
       setErrors(fieldErrors);
       return;
     }
 
+    const identifier = result.data.identifier.trim();
+    let email = identifier;
+    if (identifier.includes("@")) {
+      if (!QUICHUB_EMAIL.test(identifier)) {
+        toast({
+          title: "QuicHub email required",
+          description: "Only @quichub.com addresses can sign in.",
+          variant: "destructive",
+        });
+        return;
+      }
+      email = identifier.toLowerCase();
+    } else {
+      const { data: resolved, error: lookupError } = await supabase.rpc("email_for_username", {
+        _username: identifier.toLowerCase(),
+      });
+      if (lookupError || !resolved) {
+        toast({
+          title: "Login failed",
+          description: "Unknown username, or this account cannot sign in.",
+          variant: "destructive",
+        });
+        return;
+      }
+      email = resolved;
+    }
+
     setIsLoading(true);
-    const { error } = await signIn(loginEmail, loginPassword);
+    const { error } = await signIn(email, loginPassword);
     setIsLoading(false);
 
     if (error) {
@@ -100,76 +125,19 @@ const Auth = () => {
     }
   };
 
-  const trust = [
-    { icon: Code2, text: "Open source under AGPL-3.0" },
-    { icon: ShieldCheck, text: "Access rules enforced in the database" },
-    { icon: Lock, text: "Invite-only accounts" },
-  ];
-
   return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden bg-background pt-[env(safe-area-inset-top)]">
-      <Backdrop />
-
-      <header className="container relative z-10 mx-auto flex items-center justify-between px-4 py-5">
-        <Link to="/" className="inline-flex items-center gap-2.5" aria-label="QuicShop home">
-          <img src={hrHubLogo} alt="" className="h-9 w-auto" />
-          <span className="text-xl font-bold tracking-tight text-foreground">QuicShop</span>
-        </Link>
-        <Button asChild variant="ghost" size="sm" className="gap-2 text-muted-foreground">
-          <Link to="/">
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>
-              Back<span className="hidden sm:inline"> to home</span>
-            </span>
-          </Link>
-        </Button>
-      </header>
-
-      <main className="container relative z-10 mx-auto grid flex-1 items-center gap-12 px-4 pb-10 pt-2 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pb-16">
-        {/* Brand side (large screens) */}
-        <section className="hidden lg:block" aria-label="About Peoplo">
-          <a
-            href={REPO_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mb-6 inline-flex animate-fade-up items-center gap-2 rounded-full border border-primary/20 bg-background/70 px-3 py-1 text-sm font-medium text-foreground shadow-sm backdrop-blur transition-colors hover:border-primary/40"
-          >
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60 motion-reduce:hidden" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-            </span>
-            Free &amp; open source · AGPL-3.0
-          </a>
-          <h2
-            className="mb-4 animate-fade-up text-4xl font-bold tracking-tight text-foreground xl:text-5xl"
-            style={{ animationDelay: "80ms" }}
-          >
-            Your team's HR,
-            <br />
-            <span className="text-shimmer animate-shimmer motion-reduce:animate-none">all in one place.</span>
-          </h2>
-          <p
-            className="max-w-lg animate-fade-up text-lg text-muted-foreground"
-            style={{ animationDelay: "160ms" }}
-          >
-            People, attendance, leave, payroll and performance, with access you control down to each module.
-          </p>
-          <div className="mt-16 max-w-xl animate-fade-up pl-14 pr-12" style={{ animationDelay: "220ms" }}>
-            <HeroScene />
-          </div>
-        </section>
-
-        {/* Sign-in card */}
-        <section className="mx-auto w-full max-w-md animate-fade-up" style={{ animationDelay: "120ms" }}>
-          <div className="rounded-2xl border border-border/80 bg-card/85 p-6 shadow-xl shadow-primary/10 backdrop-blur-md sm:p-8">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-10">
+      <main className="w-full max-w-md">
+          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
             <div className="mb-6 space-y-2">
+              <p className="text-sm font-medium text-primary">QuicHub</p>
               <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                {showForgotPassword ? "Reset your password" : "Welcome back"}
+                {showForgotPassword ? "Reset your password" : "Sign in"}
               </h1>
               <p className="text-sm text-muted-foreground">
                 {showForgotPassword
-                  ? "Enter your work email and we'll send you a link to set a new password."
-                  : "Sign in to QuicShop HR."}
+                  ? "Enter your @quichub.com email."
+                  : "Internal HR for the QuicHub team."}
               </p>
             </div>
 
@@ -181,7 +149,7 @@ const Auth = () => {
                     id="reset-email"
                     type="email"
                     autoComplete="email"
-                    placeholder="name@company.com"
+                    placeholder="name@quichub.com"
                     value={resetEmail}
                     onChange={(e) => setResetEmail(e.target.value)}
                     disabled={isLoading}
@@ -212,12 +180,12 @@ const Auth = () => {
             ) : (
               <form onSubmit={handleLogin} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="login-email">Work email</Label>
+                  <Label htmlFor="login-email">Username or email</Label>
                   <Input
                     id="login-email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="name@company.com"
+                    type="text"
+                    autoComplete="username"
+                    placeholder="name or name@quichub.com"
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
                     disabled={isLoading}
@@ -286,42 +254,11 @@ const Auth = () => {
               </form>
             )}
 
-            <div className="mt-6 flex gap-3 rounded-xl border border-primary/15 bg-primary/5 p-3 text-sm">
-              <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-              <p className="text-muted-foreground">
-                <span className="font-medium text-foreground">Accounts are by invitation.</span> Joining the team? Your
-                HR will email you a link to set up your account.
-              </p>
-            </div>
+            <p className="mt-6 text-sm text-muted-foreground">
+              Only @quichub.com accounts can sign in. An admin creates the username and password.
+            </p>
           </div>
-
-          <p className="mt-6 text-center text-sm text-muted-foreground">
-            Want Peoplo for your company?{" "}
-            <a
-              href={DEMO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-primary underline-offset-4 hover:underline"
-            >
-              Book a demo
-            </a>
-          </p>
-        </section>
       </main>
-
-      <footer className="relative z-10 border-t border-border/60 bg-background/60 backdrop-blur">
-        <div className="container mx-auto flex flex-col items-center justify-between gap-3 px-4 py-4 text-xs text-muted-foreground sm:flex-row">
-          <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5">
-            {trust.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-1.5">
-                <Icon className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                {text}
-              </li>
-            ))}
-          </ul>
-          <p>© {new Date().getFullYear()} Peoplo</p>
-        </div>
-      </footer>
     </div>
   );
 };

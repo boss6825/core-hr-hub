@@ -60,6 +60,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) {
       return { error: error as Error };
     }
+
+    if (data.user?.email && !data.user.email.toLowerCase().endsWith("@quichub.com")) {
+      await supabase.auth.signOut({ scope: "local" });
+      return { error: new Error("Only @quichub.com accounts can sign in.") };
+    }
     
     // Check if user is blocked
     if (data.user) {
