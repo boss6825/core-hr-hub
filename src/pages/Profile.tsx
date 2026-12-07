@@ -36,6 +36,7 @@ import { MyAttendanceHistory } from "@/components/profile/MyAttendanceHistory";
 import { MyAssets } from "@/components/profile/MyAssets";
 import { MyPerformanceReviews } from "@/components/profile/MyPerformanceReviews";
 import { ChangeEmailDialog } from "@/components/profile/ChangeEmailDialog";
+import { FamilyMembersCard } from "@/components/employees/FamilyMembersCard";
 
 interface EmployeeProfile {
   id: string;
@@ -527,6 +528,7 @@ const Profile = () => {
                   </CardContent>
                 </Card>
               </div>
+              <FamilyMembersCard employeeId={employee.id} />
               <BankDetailsCard employeeId={employee.id} />
               <ResignationCard employeeId={employee.id} />
             </TabsContent>

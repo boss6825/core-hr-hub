@@ -28,6 +28,7 @@ import { Switch } from "@/components/ui/switch";
 import { WorkingDaysPicker } from "./WorkingDaysPicker";
 import { SalaryRevisionsPanel } from "@/components/payroll/SalaryRevisionsPanel";
 import { EmployeeLeaveEligibility, type EmployeeLeaveEligibilityHandle } from "./EmployeeLeaveEligibility";
+import { FamilyMembersCard } from "./FamilyMembersCard";
 import { normalizeIfsc, isValidIfsc } from "@/lib/ifsc";
 import { Badge } from "@/components/ui/badge";
 import { formatStatus, statusBadgeClass, toneClass } from "@/lib/statusStyles";
@@ -461,12 +462,13 @@ export function EmployeeEditDialog({ employee, open, onOpenChange }: EmployeeEdi
         ) : (
           <form onSubmit={handleSubmit} className="min-w-0 space-y-4">
             <Tabs defaultValue="basic" className="w-full min-w-0">
-              <TabsList className="flex w-full justify-start sm:grid sm:grid-cols-5">
+              <TabsList className="flex w-full flex-wrap justify-start">
                 <TabsTrigger value="basic" className="shrink-0">Basic<span className="hidden sm:inline">&nbsp;info</span></TabsTrigger>
                 <TabsTrigger value="job" className="shrink-0">Job<span className="hidden sm:inline">&nbsp;details</span></TabsTrigger>
                 <TabsTrigger value="schedule" className="shrink-0">Schedule</TabsTrigger>
                 <TabsTrigger value="salary" className="shrink-0">Salary</TabsTrigger>
                 <TabsTrigger value="leaves" className="shrink-0">Leaves</TabsTrigger>
+                <TabsTrigger value="family" className="shrink-0">Family</TabsTrigger>
               </TabsList>
               
               <TabsContent value="basic" className="space-y-4 mt-4">
@@ -939,6 +941,14 @@ export function EmployeeEditDialog({ employee, open, onOpenChange }: EmployeeEdi
                     </div>
 
                   </>
+                )}
+              </TabsContent>
+
+              <TabsContent value="family" className="mt-4">
+                {employee?.id ? (
+                  <FamilyMembersCard employeeId={employee.id} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">Save the employee first to add family members.</p>
                 )}
               </TabsContent>
 

@@ -712,6 +712,50 @@ export type Database = {
           },
         ]
       }
+      employee_family_members: {
+        Row: {
+          created_at: string
+          date_of_birth: string | null
+          employee_id: string
+          full_name: string
+          id: string
+          notes: string | null
+          phone: string | null
+          relationship: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          date_of_birth?: string | null
+          employee_id: string
+          full_name: string
+          id?: string
+          notes?: string | null
+          phone?: string | null
+          relationship: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          date_of_birth?: string | null
+          employee_id?: string
+          full_name?: string
+          id?: string
+          notes?: string | null
+          phone?: string | null
+          relationship?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_family_members_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employee_leave_eligibility: {
         Row: {
           created_at: string

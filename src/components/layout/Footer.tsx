@@ -20,7 +20,7 @@ const Footer = () => {
         <div className="col-span-2">
           <Link to="/" className="mb-3 inline-flex items-center gap-2.5" aria-label="Peoplo home">
             <img src={logo} alt="" className="h-8 w-auto" />
-            <span className="text-lg font-semibold text-foreground">Peoplo</span>
+            <span className="text-lg font-semibold text-foreground">QuicShop</span>
           </Link>
           <p className="max-w-sm text-sm text-muted-foreground">
             Open-source HR for growing teams: people, attendance, leave, payroll and performance. Host it yourself or let us run it.

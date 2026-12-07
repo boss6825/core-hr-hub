@@ -25,8 +25,8 @@ All colors MUST be HSL.
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
 
-    --primary: 201 96% 32%;
-    --primary-foreground: 204 100% 97%;
+    --primary: 338 76% 42%;
+    --primary-foreground: 0 0% 100%;
 
     --secondary: 210 40% 93%;
     --secondary-foreground: 222 47% 11%;
@@ -42,7 +42,7 @@ All colors MUST be HSL.
 
     --border: 212 26% 83%;
     --input: 212 26% 83%;
-    --ring: 201 96% 32%;
+    --ring: 338 76% 42%;
 
     --radius: 0.5rem;
 
@@ -50,9 +50,9 @@ All colors MUST be HSL.
 
     --sidebar-foreground: 222 47% 11%;
 
-    --sidebar-primary: 201 96% 32%;
+    --sidebar-primary: 338 76% 42%;
 
-    --sidebar-primary-foreground: 204 100% 97%;
+    --sidebar-primary-foreground: 0 0% 100%;
 
     --sidebar-accent: 210 40% 93%;
 
@@ -60,7 +60,7 @@ All colors MUST be HSL.
 
     --sidebar-border: 212 26% 83%;
 
-    --sidebar-ring: 201 96% 32%;
+    --sidebar-ring: 338 76% 42%;
 
     --chart-1: 198 93% 59%;
 
@@ -111,8 +111,8 @@ All colors MUST be HSL.
     --popover: 215 24% 26%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 198 93% 59%;
-    --primary-foreground: 204 80% 15%;
+    --primary: 338 72% 68%;
+    --primary-foreground: 338 40% 12%;
 
     --secondary: 217 33% 24%;
     --secondary-foreground: 210 40% 98%;
@@ -128,15 +128,15 @@ All colors MUST be HSL.
 
     --border: 215 19% 34%;
     --input: 215 19% 34%;
-    --ring: 198 93% 59%;
+    --ring: 338 72% 68%;
     --sidebar-background: 240 5.9% 10%;
     --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 198 93% 59%;
-    --sidebar-primary-foreground: 204 80% 15%;
+    --sidebar-primary: 338 72% 68%;
+    --sidebar-primary-foreground: 338 40% 12%;
     --sidebar-accent: 217 33% 24%;
     --sidebar-accent-foreground: 210 40% 98%;
     --sidebar-border: 215 19% 34%;
-    --sidebar-ring: 198 93% 59%;
+    --sidebar-ring: 338 72% 68%;
     --chart-1: 199 95% 73%;
     --chart-2: 211 96% 78%;
     --chart-3: 215 20% 65%;

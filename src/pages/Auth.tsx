@@ -111,9 +111,9 @@ const Auth = () => {
       <Backdrop />
 
       <header className="container relative z-10 mx-auto flex items-center justify-between px-4 py-5">
-        <Link to="/" className="inline-flex items-center gap-2.5" aria-label="Peoplo home">
+        <Link to="/" className="inline-flex items-center gap-2.5" aria-label="QuicShop home">
           <img src={hrHubLogo} alt="" className="h-9 w-auto" />
-          <span className="text-xl font-bold tracking-tight text-foreground">Peoplo</span>
+          <span className="text-xl font-bold tracking-tight text-foreground">QuicShop</span>
         </Link>
         <Button asChild variant="ghost" size="sm" className="gap-2 text-muted-foreground">
           <Link to="/">
@@ -169,7 +169,7 @@ const Auth = () => {
               <p className="text-sm text-muted-foreground">
                 {showForgotPassword
                   ? "Enter your work email and we'll send you a link to set a new password."
-                  : "Sign in to your Peoplo workspace."}
+                  : "Sign in to QuicShop HR."}
               </p>
             </div>
 
